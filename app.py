@@ -1,99 +1,54 @@
-#Importing Libraries
+"""Interactive Streamlit application for the laptop price predictor."""
 import streamlit as st
-import pickle
-import numpy as np
 
-st.set_page_config(page_title="Laptop Price Predictor", page_icon="💻",
-                   layout="wide")
+from prediction import LaptopSpec, load_artifacts, predict_price_usd
 
-#import model
+
+st.set_page_config(page_title="Laptop Price Predictor", page_icon="💻", layout="wide")
 st.title("Laptop Price Predictor 💻")
-pipe=pickle.load(open("pipe.pkl","rb"))
-df=pickle.load(open("df.pkl","rb"))
+st.caption("Estimate a laptop price from its hardware specifications. Educational model, not a current retail quote.")
 
-# making 3 cols left_column, middle_column, right_column
-left_column, right_column = st.columns(2)
-with left_column:
-    # brand input
+@st.cache_resource
+def get_artifacts():
+    return load_artifacts()
+
+
+try:
+    pipeline, df = get_artifacts()
+except (OSError, ValueError, ImportError) as error:
+    st.error(f"Unable to load the bundled model: {error}")
+    st.stop()
+
+left, right = st.columns(2)
+with left:
     company = st.selectbox("Brand", df["Company"].unique())
-
-with right_column:
-    # laptop type
-    type = st.selectbox("Type", df["TypeName"].unique())
-
-
-
-left_column, right_column = st.columns(2)
-with left_column:
-    # Touchscreen
     touchscreen = st.selectbox("Touchscreen", ["No", "Yes"])
-with right_column :
-        # Ram size
-        ram = st.selectbox("Ram (in GB)", df["Ram"].unique())
-
-# making 3 cols left_column, middle_column, right_column
-left_column, right_column = st.columns(2)
-with left_column:
-    # Weight input
-    weight = st.number_input("Weight of laptop in kg")
-
-
-
-with right_column:
-    # IPS display
+    weight = st.number_input("Weight of laptop in kg", min_value=0.1, value=1.5, step=0.1)
+    screen_inches = st.number_input("Screen Size (in Inches)", min_value=0.1, value=15.6, step=0.1)
+    hdd = st.selectbox("HDD (GB)", [0, 128, 256, 512, 1024, 2048])
+    resolution = st.selectbox("Screen Resolution", [
+        "1920x1080", "1366x768", "1600x900", "3840x2160", "3200x1800",
+        "2880x1800", "2560x1600", "2560x1440", "2304x1440",
+    ])
+    os_type = st.selectbox("OS Type", df["os"].unique())
+with right:
+    laptop_type = st.selectbox("Type", df["TypeName"].unique())
+    ram = st.selectbox("RAM (GB)", df["Ram"].unique())
     ips = st.selectbox("IPS Display", ["No", "Yes"])
-
-# making 3 cols left_column, middle_column, right_column
-left_column, right_column = st.columns(2)
-with left_column:
-    # screen size
-    Screen_size = st.number_input("Screen Size (in Inches)")
-
-with right_column:
-    # cpu input
     cpu = st.selectbox("CPU Brand", df["Cpu brand"].unique())
+    ssd = st.selectbox("SSD (GB)", [0, 8, 128, 256, 512, 1024])
+    gpu = st.selectbox("GPU Brand", df["Gpu brand"].unique())
 
-# making 3 cols left_column, middle_column, right_column
-left_column,  right_column = st.columns(2)
-with left_column:
-    # hdd input
-    hdd = st.selectbox("HDD(in GB)", [0, 128, 256, 512, 1024, 2048])
-
-
-with right_column:
-    # ssd input
-    ssd = st.selectbox("SSD(in GB)", [0, 8, 128, 256, 512, 1024])
-
-left_column,  right_column = st.columns(2)
-with left_column:
-    # resolution
-  resolution = st.selectbox('Screen Resolution',['1920x1080', '1366x768', '1600x900', '3840x2160', '3200x1800', '2880x1800', '2560x1600','2560x1440', '2304x1440'])
-with right_column:
-
-   gpu=st.selectbox("GPU Brand",df["Gpu brand"].unique())
-
-#os input
-os=st.selectbox("OS Type",df["os"].unique())
-
-if st.button("Pridict Price"):
-    ppi = None
-    if touchscreen=="Yes":
-        touchscreen=1
+if st.button("Predict Price", type="primary"):
+    spec = LaptopSpec(
+        company=company, laptop_type=laptop_type, ram_gb=int(ram), weight_kg=weight,
+        touchscreen=touchscreen == "Yes", ips=ips == "Yes", screen_inches=screen_inches,
+        resolution=resolution, cpu=cpu, hdd_gb=hdd, ssd_gb=ssd, gpu=gpu, os=os_type,
+    )
+    try:
+        price = predict_price_usd(pipeline, spec)
+    except (ValueError, TypeError) as error:
+        st.error(f"Could not calculate an estimate: {error}")
     else:
-        touchscreen=0
-
-    if ips == "Yes":
-        ips=1
-    else:
-        ips=0
-
-    X_res=int(resolution.split("x")[0])
-    Y_res=int(resolution.split('x')[1])
-    ppi=((X_res ** 2)+(Y_res ** 2))**0.5/Screen_size
-    query=np.array([company, type, ram, weight, touchscreen, ips, ppi, cpu, hdd, ssd, gpu, os])
-
-    query=query.reshape(1, 12)
-    prediction = int(np.exp(pipe.predict(query)[0]))
-    exchange_rate = 0.014
-    prediction_usd = round(prediction * exchange_rate, 2)
-    st.title("The Predicted Price of Laptop = $ "+str(prediction_usd ))
+        st.metric("Estimated laptop price", f"$ {price:,.2f}")
+        st.caption("Illustrative USD estimate using the original project's fixed conversion factor (0.014), not a live exchange rate.")
