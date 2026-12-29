@@ -35,7 +35,7 @@ with right_column :
 left_column, right_column = st.columns(2)
 with left_column:
     # Weight input
-    weight = st.number_input("Weight of laptop in kg")
+    weight = st.number_input("Weight of laptop in kg", min_value=0.1, value=1.5, step=0.1)
 
 
 
@@ -47,7 +47,7 @@ with right_column:
 left_column, right_column = st.columns(2)
 with left_column:
     # screen size
-    Screen_size = st.number_input("Screen Size (in Inches)")
+    Screen_size = st.number_input("Screen Size (in Inches)", min_value=0.1, value=15.6, step=0.1)
 
 with right_column:
     # cpu input
@@ -75,7 +75,7 @@ with right_column:
 #os input
 os=st.selectbox("OS Type",df["os"].unique())
 
-if st.button("Pridict Price"):
+if st.button("Predict Price"):
     ppi = None
     if touchscreen=="Yes":
         touchscreen=1
@@ -96,4 +96,5 @@ if st.button("Pridict Price"):
     prediction = int(np.exp(pipe.predict(query)[0]))
     exchange_rate = 0.014
     prediction_usd = round(prediction * exchange_rate, 2)
-    st.title("The Predicted Price of Laptop = $ "+str(prediction_usd ))
+    st.title(f"Estimated laptop price: $ {prediction_usd:,.2f}")
+    st.caption("USD estimate using the original project\'s fixed conversion factor (0.014). This is not a live exchange rate.")
