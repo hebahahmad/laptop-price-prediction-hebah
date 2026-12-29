@@ -28,18 +28,20 @@ Python • Streamlit • NumPy • pandas • scikit-learn
 
 ```text
 .
-├── app.py            # Streamlit interface and inference
+├── app.py            # Streamlit interface
+├── prediction.py     # Feature engineering and model inference
+├── tests/            # Unit, saved-model and interface tests
 ├── laptop_data.csv   # Laptop specifications dataset
 ├── df.pkl            # Saved data used to populate dropdowns
 ├── pipe.pkl          # Previously trained model pipeline
-├── requirements.txt  # Original project dependencies
+├── requirements.txt  # Compatible model and application dependencies
 ├── Procfile          # Original Heroku startup configuration
 └── setup.sh          # Original Streamlit deployment configuration
 ```
 
 ## How to run locally
 
-The repository contains an existing serialized model from the original project. Use a compatible Python environment and install the original dependencies:
+The repository contains an existing serialized model from the original project. Use Python 3.10 (the version used by the automated workflow) and install the compatible dependencies:
 
 ```bash
 git clone https://github.com/hebahahmad/laptop-price-prediction-hebah.git
@@ -66,7 +68,15 @@ python -m streamlit run app.py
 
 Open the local URL displayed by Streamlit.
 
-Only load serialized pickle files from a trusted source. The original dependency versions are retained for compatibility with the saved model; a fresh end-to-end installation has not yet been verified.
+Only load serialized pickle files from a trusted source. The original numerical and scikit-learn dependency versions are retained for compatibility with the saved model. Streamlit has been updated to support the interface tests.
+
+## Testing
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+The [GitHub Actions workflow](https://github.com/hebahahmad/laptop-price-prediction-hebah/actions/workflows/python-package.yml) checks syntax, display PPI and feature order, input validation, currency conversion, inference with the saved pipeline, and the Streamlit prediction interaction. A passing functional test does not establish model accuracy.
 
 ## Machine learning workflow
 
@@ -87,8 +97,8 @@ The original training notebook and verified evaluation results are not currently
 - [ ] Add a reproducible training notebook or script.
 - [ ] Compare regression models using MAE, RMSE, and R² on a held-out test set.
 - [ ] Document the target price currency and replace the fixed conversion with a clearly defined approach.
-- [ ] Add automated tests for feature calculations and prediction inputs.
-- [ ] Verify installation and publish a working live demo.
+- [x] Add automated tests for feature calculations and prediction inputs.
+- [ ] Publish a working live demo.
 - [ ] Record model limitations and the impact of changing laptop prices over time.
 
 The project is an educational demonstration, not a real-time retail quotation tool. The old Heroku deployment has not been verified.
